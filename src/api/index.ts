@@ -8,6 +8,14 @@ import config from '../app/config';
 
 dotenv.config({ path: path.join(process.cwd(), '.env') });
 
+// Suppress DEP0169 url.parse deprecation warning emitted by Express 4 / MongoDB internal drivers in Node 20+
+process.on('warning', (warning) => {
+  if (warning.name === 'DeprecationWarning' && warning.message.includes('url.parse()')) {
+    return;
+  }
+  console.warn(warning.name, warning.message);
+});
+
 let isConnected = false;
 
 async function connectDB() {
