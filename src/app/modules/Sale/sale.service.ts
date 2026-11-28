@@ -102,12 +102,15 @@ const createSale = async (farmId: string, userId: string, payload: any) => {
 
   if (reqItems && reqItems.length > 0) {
     itemsToSave = reqItems.map((item: any) => {
-      const subtotal = item.quantity * item.unitPrice;
+      const subtotal =
+        item.type === 'egg' && item.unit === 'tray'
+          ? Math.round((item.quantity / 30) * item.unitPrice)
+          : Math.round(item.quantity * item.unitPrice);
       calculatedTotal += subtotal;
       return { ...item, subtotal };
     });
   } else if (itemType && quantity && unitPrice !== undefined) {
-    const subtotal = quantity * unitPrice;
+    const subtotal = Math.round(quantity * unitPrice);
     calculatedTotal = subtotal;
     itemsToSave = [
       {
