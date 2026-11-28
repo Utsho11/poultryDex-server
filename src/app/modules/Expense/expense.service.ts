@@ -82,7 +82,7 @@ const createExpense = async (farmId: string, userId: string, payload: any) => {
   const expenseType = isFeed ? 'feed' : 'other';
   const category = isFeed ? 'feed' : rawCategory || 'other';
 
-  if (batchId) {
+  if (!isFeed && batchId) {
     if (!mongoose.Types.ObjectId.isValid(batchId)) {
       throw new AppError(httpStatus.NOT_FOUND, 'Invalid flock/batch ID.');
     }
@@ -154,7 +154,7 @@ const createExpense = async (farmId: string, userId: string, payload: any) => {
 
   const expense = new Expense({
     farmId,
-    batchId: batchId || undefined,
+    batchId: isFeed ? undefined : batchId || undefined,
     workerId: category === 'labor' ? workerId : undefined,
     expenseType,
     category,
@@ -204,9 +204,9 @@ const updateExpense = async (id: string, farmId: string, payload: any) => {
   const targetExpenseType = expenseType !== undefined ? expenseType : expense.expenseType;
   const isFeed = targetExpenseType === 'feed' || category === 'feed';
   const targetCategory = isFeed ? 'feed' : category !== undefined ? category : expense.category;
-  const targetBatchId = batchId !== undefined ? batchId : expense.batchId;
+  const targetBatchId = isFeed ? undefined : batchId !== undefined ? batchId : expense.batchId;
 
-  if (targetBatchId) {
+  if (!isFeed && targetBatchId) {
     if (!mongoose.Types.ObjectId.isValid(String(targetBatchId))) {
       throw new AppError(httpStatus.NOT_FOUND, 'Invalid flock/batch ID.');
     }
@@ -219,6 +219,7 @@ const updateExpense = async (id: string, farmId: string, payload: any) => {
   if (isFeed) {
     expense.expenseType = 'feed';
     expense.category = 'feed';
+    expense.batchId = undefined;
 
     const targetFeedCatId = feedCategoryId !== undefined ? feedCategoryId : expense.feedCategoryId;
     if (!targetFeedCatId) {
