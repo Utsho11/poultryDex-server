@@ -3,7 +3,8 @@ import { TFeedCategory } from './feedStock.constant';
 
 export interface IFeedStock {
   farmId: Types.ObjectId;
-  category: TFeedCategory;
+  feedCategoryId?: Types.ObjectId;
+  category?: TFeedCategory;
   bagPrice: number;
   bags: number;
   totalKg: number;

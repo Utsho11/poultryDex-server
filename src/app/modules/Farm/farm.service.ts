@@ -168,7 +168,7 @@ const deleteFarm = async (farmId: string, userId: string) => {
   await Promise.all([
     collections["batches"]?.deleteMany({ farmId }),
     collections["batch_workers"]?.deleteMany({ farmId }),
-    collections["reminders"]?.deleteMany({ farmId }),
+    collections["feedcategories"]?.deleteMany({ farmId }),
     collections["dailylogs"]?.deleteMany({ farmId }),
     collections["expenses"]?.deleteMany({ farmId }),
     collections["sales"]?.deleteMany({ farmId }),

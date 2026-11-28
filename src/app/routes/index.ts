@@ -5,12 +5,12 @@ import { FarmRoutes } from '../modules/Farm/farm.route';
 import { BatchRoutes } from '../modules/Batch/batch.route';
 import { DailyLogRoutes } from '../modules/DailyLog/dailyLog.route';
 import { ExpenseRoutes } from '../modules/Expense/expense.route';
+import { FeedCategoryRoutes } from '../modules/FeedCategory/feedCategory.route';
 import { SaleRoutes } from '../modules/Sale/sale.route';
 import { CustomerRoutes } from '../modules/Customer/customer.route';
 import { PaymentRoutes } from '../modules/Payment/payment.route';
 import { FeedStockRoutes } from '../modules/FeedStock/feedStock.route';
 import { HealthRecordRoutes } from '../modules/HealthRecord/healthRecord.route';
-import { ReminderRoutes } from '../modules/Reminder/reminder.route';
 import { ReportRoutes } from '../modules/Report/report.route';
 
 const router = express.Router();
@@ -31,13 +31,13 @@ const moduleRoutes = [
   { path: '/batches', route: BatchRoutes },
   { path: '/logs', route: DailyLogRoutes },
   { path: '/expenses', route: ExpenseRoutes },
+  { path: '/feed-categories', route: FeedCategoryRoutes },
   { path: '/sales', route: SaleRoutes },
   { path: '/customers', route: CustomerRoutes },
   { path: '/payments', route: PaymentRoutes },
   { path: '/feed-stock', route: FeedStockRoutes },
   { path: '/health', route: HealthRecordRoutes },
   { path: '/health-records', route: HealthRecordRoutes }, // Alias
-  { path: '/reminders', route: ReminderRoutes },
   { path: '/reports', route: ReportRoutes },
   { path: '/users', route: UserRoutes },
   { path: '/team', route: UserRoutes }, // Alias for users

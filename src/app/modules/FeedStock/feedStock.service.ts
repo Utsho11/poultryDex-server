@@ -7,7 +7,9 @@ import { feedStockSearchableFields } from './feedStock.constant';
 
 const getFeedStock = async (farmId: string, query: Record<string, unknown> = {}) => {
   const feedStockQuery = new QueryBuilder(
-    FeedStock.find({ farmId }).sort({ date: -1 }),
+    FeedStock.find({ farmId })
+      .populate('feedCategoryId', 'name description isActive')
+      .sort({ date: -1 }),
     query
   )
     .search(feedStockSearchableFields)
@@ -20,16 +22,17 @@ const getFeedStock = async (farmId: string, query: Record<string, unknown> = {})
 };
 
 const createFeedStock = async (farmId: string, userId: string, payload: any) => {
-  const { category, bagPrice, bags, date, note } = payload;
+  const { category, feedCategoryId, bagPrice, bags, date, note } = payload;
 
-  const totalKg = bags * 50;
-  const totalCost = bags * bagPrice;
+  const totalKg = Number(bags) * 50;
+  const totalCost = Number(bags) * Number(bagPrice);
 
   const feedStock = new FeedStock({
     farmId,
-    category,
-    bagPrice,
-    bags,
+    feedCategoryId: feedCategoryId || undefined,
+    category: category || undefined,
+    bagPrice: Number(bagPrice),
+    bags: Number(bags),
     totalKg,
     totalCost,
     date,
@@ -38,7 +41,7 @@ const createFeedStock = async (farmId: string, userId: string, payload: any) => 
   });
 
   await feedStock.save();
-  return feedStock;
+  return await FeedStock.findById(feedStock._id).populate('feedCategoryId', 'name description isActive');
 };
 
 const updateFeedStock = async (id: string, farmId: string, payload: any) => {
@@ -51,12 +54,13 @@ const updateFeedStock = async (id: string, farmId: string, payload: any) => {
     throw new AppError(httpStatus.NOT_FOUND, 'Feed stock entry not found');
   }
 
-  const { category, bagPrice, bags, date, note } = payload;
+  const { category, feedCategoryId, bagPrice, bags, date, note } = payload;
   if (category !== undefined) existing.category = category;
-  if (bagPrice !== undefined) existing.bagPrice = bagPrice;
+  if (feedCategoryId !== undefined) existing.feedCategoryId = feedCategoryId;
+  if (bagPrice !== undefined) existing.bagPrice = Number(bagPrice);
   if (bags !== undefined) {
-    existing.bags = bags;
-    existing.totalKg = bags * 50;
+    existing.bags = Number(bags);
+    existing.totalKg = Number(bags) * 50;
   }
   if (existing.bags !== undefined && existing.bagPrice !== undefined) {
     existing.totalCost = existing.bags * existing.bagPrice;
@@ -65,7 +69,7 @@ const updateFeedStock = async (id: string, farmId: string, payload: any) => {
   if (note !== undefined) existing.note = note;
 
   await existing.save();
-  return existing;
+  return await FeedStock.findById(existing._id).populate('feedCategoryId', 'name description isActive');
 };
 
 const deleteFeedStock = async (id: string, farmId: string) => {
@@ -73,8 +77,8 @@ const deleteFeedStock = async (id: string, farmId: string) => {
     throw new AppError(httpStatus.NOT_FOUND, 'Feed stock entry not found');
   }
 
-  const feedStock = await FeedStock.findOneAndDelete({ _id: id, farmId });
-  if (!feedStock) {
+  const existing = await FeedStock.findOneAndDelete({ _id: id, farmId });
+  if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feed stock entry not found');
   }
 

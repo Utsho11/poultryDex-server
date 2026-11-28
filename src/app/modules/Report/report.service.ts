@@ -825,7 +825,7 @@ const getActivityLog = async (farmId: string) => {
   }
 
   for (const fs of feedStocks) {
-    const catFormatted = fs.category.replace(/_/g, ' ');
+    const catFormatted = (fs.category || (fs.feedCategoryId as any)?.name || 'Feed').replace(/_/g, ' ');
     activities.push({
       type: 'feed_stock',
       description: `Feed purchased: ${fs.bags} bags of ${catFormatted} (৳${fs.totalCost?.toLocaleString() || 0})`,

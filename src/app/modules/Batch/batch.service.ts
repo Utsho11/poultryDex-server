@@ -239,7 +239,6 @@ const deleteBatch = async (id: string, farmId: string) => {
   await Promise.all([
     collections['dailylogs']?.deleteMany({ batchId: id, farmId }),
     collections['healthrecords']?.deleteMany({ batchId: id, farmId }),
-    collections['reminders']?.deleteMany({ batchId: id, farmId }),
     collections['batch_workers']?.deleteMany({ batchId: id, farmId }),
     collections['expenses']?.updateMany({ batchId: id, farmId }, { $unset: { batchId: 1 } }),
     collections['sales']?.updateMany({ batchId: id, farmId }, { $unset: { batchId: 1 } }),

@@ -3,6 +3,7 @@ import { IFeedStockDoc } from './feedStock.interface';
 
 const feedStockSchema = new Schema<IFeedStockDoc>({
   farmId: { type: Schema.Types.ObjectId, ref: 'Farm', required: true, index: true },
+  feedCategoryId: { type: Schema.Types.ObjectId, ref: 'FeedCategory' },
   category: {
     type: String,
     enum: [
@@ -13,7 +14,6 @@ const feedStockSchema = new Schema<IFeedStockDoc>({
       'broiler_grower',
       'broiler_finisher',
     ],
-    required: true,
   },
   bagPrice: { type: Number, required: true, min: 0 },
   bags: { type: Number, required: true, min: 0 },
@@ -26,6 +26,7 @@ const feedStockSchema = new Schema<IFeedStockDoc>({
 });
 
 feedStockSchema.index({ farmId: 1, date: -1 });
+feedStockSchema.index({ farmId: 1, feedCategoryId: 1 });
 
 export const FeedStock = model<IFeedStockDoc>('FeedStock', feedStockSchema);
 export const FeedStockModel = FeedStock;
