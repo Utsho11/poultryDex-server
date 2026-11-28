@@ -341,6 +341,112 @@ const getSummaryReport = async (farmId: string, query: Record<string, unknown>) 
   const feedPerChickenGrams = totalCurrentBirds > 0 ? Math.round((avgDailyFeedKg * 1000) / totalCurrentBirds) : 0;
   const feedPerChickenPercentage = Number(((feedPerChickenGrams / 110) * 100).toFixed(1));
 
+  // Batch-wise current egg stock & feed consumption breakdown
+  const batchIds = batches.map((b) => b._id);
+  const batchIdVariants = [...batchIds, ...batchIds.map((id) => String(id))];
+  const [batchLogAgg, batchSales, feedStockByCatAgg] = await Promise.all([
+    DailyLog.aggregate([
+      {
+        $match: {
+          $or: [{ farmId: farmObjectId }, { farmId }],
+          batchId: { $in: batchIdVariants },
+        },
+      },
+      {
+        $group: {
+          _id: '$batchId',
+          totalEggs: { $sum: '$eggCount' },
+          totalBroken: { $sum: '$brokenEggCount' },
+          totalFeedKg: { $sum: '$feedGivenKg' },
+        },
+      },
+    ]),
+    Sale.find({
+      $or: [{ farmId: farmObjectId }, { farmId }],
+      batchId: { $in: batchIdVariants },
+    }).select('batchId items itemType quantity'),
+    FeedStock.aggregate([
+      { $match: { $or: [{ farmId: farmObjectId }, { farmId }] } },
+      {
+        $lookup: {
+          from: 'feedcategories',
+          localField: 'feedCategoryId',
+          foreignField: '_id',
+          as: 'catDoc',
+        },
+      },
+      {
+        $group: {
+          _id: {
+            feedCategoryId: '$feedCategoryId',
+            category: '$category',
+            catName: { $arrayElemAt: ['$catDoc.name', 0] },
+          },
+          totalBags: { $sum: '$bags' },
+          totalKg: { $sum: '$totalKg' },
+        },
+      },
+    ]),
+  ]);
+
+  const logByBatchMap = new Map<string, { totalEggs: number; totalBroken: number; totalFeedKg: number }>();
+  batchLogAgg.forEach((row: any) => {
+    logByBatchMap.set(String(row._id), {
+      totalEggs: row.totalEggs || 0,
+      totalBroken: row.totalBroken || 0,
+      totalFeedKg: row.totalFeedKg || 0,
+    });
+  });
+
+  const soldEggsByBatchMap = new Map<string, number>();
+  batchSales.forEach((s: any) => {
+    const bId = String(s.batchId);
+    let eggs = 0;
+    if (s.items && s.items.length > 0) {
+      s.items.forEach((item: any) => {
+        if (item.type === 'egg') eggs += item.quantity || 0;
+      });
+    } else if (s.itemType === 'egg') {
+      eggs += s.quantity || 0;
+    }
+    soldEggsByBatchMap.set(bId, (soldEggsByBatchMap.get(bId) || 0) + eggs);
+  });
+
+  const batchEggStock = batches.map((b) => {
+    const bId = String(b._id);
+    const logs = logByBatchMap.get(bId) || { totalEggs: 0, totalBroken: 0, totalFeedKg: 0 };
+    const sold = soldEggsByBatchMap.get(bId) || 0;
+    const currentStock = Math.max(0, logs.totalEggs - logs.totalBroken - sold);
+    return {
+      batchId: bId,
+      batchName: b.name,
+      breed: b.breed,
+      type: b.type,
+      currentStock,
+      totalFeedKg: logs.totalFeedKg,
+      totalFeedBags: Number((logs.totalFeedKg / 50).toFixed(1)),
+    };
+  });
+
+  const formatCatLabel = (raw?: string) =>
+    raw
+      ? raw
+          .split('_')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : 'General Feed';
+
+  const feedCategoryStock = feedStockByCatAgg.map((row: any) => {
+    const catKey = String(row._id?.feedCategoryId || row._id?.category || 'general');
+    const label = row._id?.catName || formatCatLabel(row._id?.category);
+    return {
+      category: catKey,
+      label,
+      totalBags: Number((row.totalBags || 0).toFixed(1)),
+      totalKg: row.totalKg || 0,
+    };
+  });
+
   return {
     totalEggs: logMetrics.totalEggs,
     totalBrokenEggs: logMetrics.totalBrokenEggs,
@@ -365,6 +471,8 @@ const getSummaryReport = async (farmId: string, query: Record<string, unknown>) 
     eggLayingRate,
     feedPerChickenGrams,
     feedPerChickenPercentage,
+    batchEggStock,
+    feedCategoryStock,
   };
 };
 
